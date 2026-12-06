@@ -50,7 +50,7 @@ export default function Login() {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-500 font-bold text-navy-900">
             J
           </div>
-          <span className="font-semibold tracking-tight">JCG Infotech</span>
+          <span className="font-semibold tracking-tight">JCG InfraTech</span>
         </div>
 
         <div className="relative max-w-sm">
@@ -65,7 +65,7 @@ export default function Login() {
         </div>
 
         <p className="relative text-xs text-navy-400">
-          © {new Date().getFullYear()} JCG Infotech
+          © {new Date().getFullYear()} JCG InfraTech
         </p>
       </div>
 
@@ -76,7 +76,7 @@ export default function Login() {
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-800 font-bold text-cyan-400">
               J
             </div>
-            <span className="font-semibold text-navy-800">JCG Infotech</span>
+            <span className="font-semibold text-navy-800">JCG InfraTech</span>
           </div>
 
           <h2 className="text-xl font-semibold text-navy-800">Iniciar sesión</h2>

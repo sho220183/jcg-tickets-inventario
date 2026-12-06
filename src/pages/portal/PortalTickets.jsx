@@ -60,7 +60,7 @@ export default function PortalTickets() {
         <EmptyState
           icon={TicketIcon}
           title="No hay tickets para mostrar"
-          description="Cuando JCG Infotech cree un ticket a tu nombre, lo vas a ver acá."
+          description="Cuando JCG InfraTech cree un ticket a tu nombre, lo vas a ver acá."
         />
       ) : (
         <Table>

@@ -2,7 +2,7 @@ import { Navigate } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { useClientAuth } from '../../context/ClientAuthContext'
 
-export const SIN_VINCULO = 'Tu usuario todavía no está vinculado a ningún cliente. Comunicate con JCG Infotech.'
+export const SIN_VINCULO = 'Tu usuario todavía no está vinculado a ningún cliente. Comunicate con JCG InfraTech.'
 
 export default function ClientProtectedRoute({ children }) {
   const { session, cliente, errorCliente, loading } = useClientAuth()

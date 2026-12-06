@@ -43,7 +43,7 @@ export default function PortalLogin() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-800 font-bold text-cyan-400">
             J
           </div>
-          <span className="font-semibold text-navy-800">JCG Infotech</span>
+          <span className="font-semibold text-navy-800">JCG InfraTech</span>
         </div>
 
         <h2 className="flex items-center gap-2 text-xl font-semibold text-navy-800">
@@ -95,7 +95,7 @@ export default function PortalLogin() {
         </Button>
 
         <p className="mt-5 text-center text-xs text-slate-400">
-          El acceso lo crea JCG Infotech. Si todavía no tenés usuario, comunicate con nosotros.
+          El acceso lo crea JCG InfraTech. Si todavía no tenés usuario, comunicate con nosotros.
         </p>
         <p className="mt-2 text-center text-xs text-slate-400">
           ¿Sos parte del equipo? <Link to="/login" className="font-medium text-cyan-700 hover:text-cyan-800">Entrá acá</Link>

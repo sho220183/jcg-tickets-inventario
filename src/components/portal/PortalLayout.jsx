@@ -14,7 +14,7 @@ export default function PortalLayout() {
               J
             </div>
             <div>
-              <p className="text-sm font-semibold leading-tight text-navy-800">JCG Infotech</p>
+              <p className="text-sm font-semibold leading-tight text-navy-800">JCG InfraTech</p>
               <p className="text-xs text-slate-400">Portal de clientes</p>
             </div>
           </div>
