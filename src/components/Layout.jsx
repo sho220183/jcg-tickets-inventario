@@ -46,7 +46,7 @@ function SidebarContent({ items, isAdmin, profile, signOut, onNavigate }) {
             J
           </div>
           <div>
-            <p className="text-sm font-semibold leading-tight tracking-tight">JCG Infotech</p>
+            <p className="text-sm font-semibold leading-tight tracking-tight">JCG InfraTech</p>
             <p className="text-xs text-navy-300">Tickets &amp; Inventario</p>
           </div>
         </div>
@@ -120,7 +120,7 @@ export default function Layout() {
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-navy-800 text-xs font-bold text-cyan-400">
               J
             </div>
-            <span className="text-sm font-semibold text-navy-800">JCG Infotech</span>
+            <span className="text-sm font-semibold text-navy-800">JCG InfraTech</span>
           </div>
           <button
             onClick={() => setMenuAbierto(true)}

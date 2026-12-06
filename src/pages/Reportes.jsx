@@ -199,7 +199,7 @@ export default function Reportes() {
 
       const doc = new jsPDF()
       doc.setFontSize(16)
-      doc.text('JCG Infotech — Reporte', 14, 16)
+      doc.text('JCG InfraTech — Reporte', 14, 16)
       doc.setFontSize(10)
       doc.setTextColor(100)
       doc.text(`Generado el ${new Date().toLocaleDateString('es-PY')}`, 14, 22)
