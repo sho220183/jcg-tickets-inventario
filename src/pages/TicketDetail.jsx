@@ -47,6 +47,7 @@ export default function TicketDetail() {
   const [ticket, setTicket] = useState(null)
   const [eventos, setEventos] = useState([])
   const [nota, setNota] = useState('')
+  const [notaVisible, setNotaVisible] = useState(false) // ¿la nota nueva la ve el cliente en su portal?
   const [loading, setLoading] = useState(true)
 
   const [tecnicosAsignados, setTecnicosAsignados] = useState([])
@@ -501,6 +502,7 @@ export default function TicketDetail() {
       autor_id: user.id,
       tipo: 'nota',
       contenido: nota,
+      visible_cliente: notaVisible,
     })
 
     if (error) {
@@ -508,6 +510,20 @@ export default function TicketDetail() {
       return
     }
     setNota('')
+    setNotaVisible(false)
+    cargarEventos()
+  }
+
+  async function alternarVisibilidad(ev) {
+    const { error } = await supabase
+      .from('ticket_eventos')
+      .update({ visible_cliente: !ev.visible_cliente })
+      .eq('id', ev.id)
+
+    if (error) {
+      alert('No se pudo cambiar la visibilidad: ' + error.message)
+      return
+    }
     cargarEventos()
   }
 
@@ -1067,14 +1083,24 @@ export default function TicketDetail() {
         <CardHeader title="Historial" />
         <CardBody>
           {!bloqueado && (
-            <form onSubmit={agregarNota} className="mb-4 flex gap-2">
-              <Input
-                value={nota}
-                onChange={(e) => setNota(e.target.value)}
-                placeholder="Agregar una nota…"
-                className="flex-1"
-              />
-              <Button type="submit">Agregar</Button>
+            <form onSubmit={agregarNota} className="mb-4">
+              <div className="flex gap-2">
+                <Input
+                  value={nota}
+                  onChange={(e) => setNota(e.target.value)}
+                  placeholder="Agregar una nota…"
+                  className="flex-1"
+                />
+                <Button type="submit">Agregar</Button>
+              </div>
+              <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                <input
+                  type="checkbox"
+                  checked={notaVisible}
+                  onChange={(e) => setNotaVisible(e.target.checked)}
+                />
+                Visible para el cliente en su portal (por defecto la nota es solo interna)
+              </label>
             </form>
           )}
 
@@ -1085,6 +1111,23 @@ export default function TicketDetail() {
                 <p className="text-xs text-slate-400">
                   {new Date(ev.created_at).toLocaleString('es-PY')} ·{' '}
                   <span className="capitalize">{ev.tipo.replace('_', ' ')}</span>
+                  {ev.tipo === 'nota' && (
+                    <>
+                      {' · '}
+                      <span className={ev.visible_cliente ? 'font-medium text-cyan-700' : ''}>
+                        {ev.visible_cliente ? 'Visible para el cliente' : 'Interna'}
+                      </span>
+                      {!bloqueado && (
+                        <button
+                          type="button"
+                          onClick={() => alternarVisibilidad(ev)}
+                          className="ml-2 text-cyan-700 underline-offset-2 hover:underline"
+                        >
+                          {ev.visible_cliente ? 'Ocultar' : 'Mostrar al cliente'}
+                        </button>
+                      )}
+                    </>
+                  )}
                 </p>
               </li>
             ))}
