@@ -16,6 +16,7 @@ import GruposTrabajo from './pages/GruposTrabajo'
 import Notificaciones from './pages/Notificaciones'
 import Reportes from './pages/Reportes'
 import NotFound from './pages/NotFound'
+import AprobarPresupuesto from './pages/AprobarPresupuesto'
 import ClientProtectedRoute from './components/portal/ClientProtectedRoute'
 import PortalLayout from './components/portal/PortalLayout'
 import PortalLogin from './pages/portal/PortalLogin'
@@ -28,6 +29,8 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          {/* Pública: el cliente aprueba/rechaza su presupuesto desde el email, sin cuenta */}
+          <Route path="/aprobar/:token" element={<AprobarPresupuesto />} />
 
           <Route
             element={

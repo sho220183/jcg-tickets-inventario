@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, FileText, Images, Lock, Package, Pencil, Plus, QrCode, Trash2, UserPlus, X } from 'lucide-react'
+import { ArrowLeft, Copy, FileText, Images, Lock, Package, Pencil, Plus, QrCode, Send, Trash2, UserPlus, X } from 'lucide-react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { ESTADOS, estadoLabel, TIPO_EQUIPO_LABEL } from '../lib/estados'
@@ -30,6 +30,17 @@ const BUCKET_FOTOS = 'ticket-fotos'
 const FOTO_TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp', 'image/heic']
 const FOTO_TAMANO_MAXIMO = 15 * 1024 * 1024 // 15 MB, igual que el límite del bucket en Supabase
 
+// Estado legible del último enlace de presupuesto enviado al cliente.
+function textoEnlace(e, montoActual) {
+  const fecha = (v) => new Date(v).toLocaleDateString('es-PY')
+  if (e.usado_at) {
+    return `Cliente ${e.decision ? 'aprobó' : 'rechazó'} el ${fecha(e.usado_at)}${e.comentario ? ` — “${e.comentario}”` : ''}`
+  }
+  if (new Date(e.expira_at) <= new Date()) return `Último enlace vencido el ${fecha(e.expira_at)}`
+  if (Number(e.monto) !== Number(montoActual)) return 'El monto cambió: reenviá el presupuesto'
+  return `Enlace enviado el ${fecha(e.created_at)}, esperando respuesta (vence el ${fecha(e.expira_at)})`
+}
+
 export default function TicketDetail() {
   const { id } = useParams()
   const { user, isAdmin } = useAuth()
@@ -55,6 +66,9 @@ export default function TicketDetail() {
   const [formEquipo, setFormEquipo] = useState(null)
   const [guardandoEquipo, setGuardandoEquipo] = useState(false)
   const [generandoPdf, setGenerandoPdf] = useState(null) // 'ingreso' | 'entrega' | 'etiqueta'
+  const [enlacePresupuesto, setEnlacePresupuesto] = useState(null) // último enlace enviado al cliente
+  const [urlEnlace, setUrlEnlace] = useState(null) // solo se conoce justo al generarlo
+  const [enviandoPresupuesto, setEnviandoPresupuesto] = useState(false)
 
   const [fotos, setFotos] = useState([])
   const [mostrarFotos, setMostrarFotos] = useState(false)
@@ -97,6 +111,48 @@ export default function TicketDetail() {
 
     if (error) console.error(error)
     setEquipo(data)
+    cargarEnlacePresupuesto()
+  }
+
+  async function cargarEnlacePresupuesto() {
+    const { data, error } = await supabase
+      .from('presupuesto_enlaces')
+      .select('id, monto, expira_at, usado_at, decision, comentario, created_at')
+      .eq('ticket_id', id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (error) console.error(error)
+    setEnlacePresupuesto(data)
+  }
+
+  async function enviarPresupuesto() {
+    if (!window.confirm('¿Enviar el presupuesto al cliente para que lo apruebe o rechace? Si ya había un enlace sin usar, quedará anulado.')) return
+    setEnviandoPresupuesto(true)
+    const { data, error } = await supabase.rpc('generar_enlace_presupuesto', { p_ticket_id: id })
+    setEnviandoPresupuesto(false)
+
+    if (error) {
+      alert('No se pudo enviar el presupuesto: ' + error.message)
+      return
+    }
+    setUrlEnlace(data.url)
+    if (!data.email_enviado) {
+      alert('El cliente no tiene email o tiene las notificaciones por email desactivadas. Usá "Copiar enlace" para mandárselo por WhatsApp.')
+    }
+    cargarEnlacePresupuesto()
+    cargarEventos()
+    cargarEquipo()
+  }
+
+  async function copiarEnlace() {
+    try {
+      await navigator.clipboard.writeText(urlEnlace)
+      alert('Enlace copiado.')
+    } catch {
+      window.prompt('Copiá el enlace:', urlEnlace)
+    }
   }
 
   async function descargarPdf(tipo) {
@@ -689,6 +745,23 @@ export default function TicketDetail() {
                     Etiqueta QR
                   </Button>
                 </div>
+                {!bloqueado && equipo.presupuesto_estimado > 0 && (
+                  <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 md:col-span-2">
+                    <Button variant="accent" size="sm" onClick={enviarPresupuesto} loading={enviandoPresupuesto}>
+                      <Send className="h-3.5 w-3.5" />
+                      {enlacePresupuesto ? 'Reenviar presupuesto al cliente' : 'Enviar presupuesto al cliente'}
+                    </Button>
+                    {urlEnlace && (
+                      <Button variant="outline" size="sm" onClick={copiarEnlace}>
+                        <Copy className="h-3.5 w-3.5" />
+                        Copiar enlace
+                      </Button>
+                    )}
+                    {enlacePresupuesto && (
+                      <span className="text-xs text-slate-500">{textoEnlace(enlacePresupuesto, equipo.presupuesto_estimado)}</span>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </CardBody>
