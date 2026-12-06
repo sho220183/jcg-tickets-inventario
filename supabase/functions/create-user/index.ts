@@ -82,6 +82,9 @@ serve(async (req) => {
       password,
       email_confirm: true,
       user_metadata: { nombre_completo },
+      // Marca server-side (los usuarios no pueden fijar app_metadata): el trigger
+      // handle_new_user solo crea perfil de staff si viene esta marca (migración 034).
+      app_metadata: { tipo_usuario: 'staff' },
     })
 
     if (errorCreacion) {
@@ -89,7 +92,7 @@ serve(async (req) => {
     }
 
     // El trigger handle_new_user ya crea la fila en "profiles" automáticamente
-    // (con rol "tecnico" por defecto). Si se pidió otro rol, se ajusta acá.
+    // (con rol "tecnico" por defecto, gracias a app_metadata.tipo_usuario = 'staff'). Si se pidió otro rol, se ajusta acá.
     if (rol && rol !== 'tecnico') {
       await supabaseAdmin.from('profiles').update({ rol }).eq('id', nuevoUsuario.user.id)
     }
