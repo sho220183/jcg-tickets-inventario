@@ -30,10 +30,11 @@ begin
     return coalesce(new, old);
   end if;
 
-  if TG_TABLE_NAME = 'ticket_eventos' and TG_OP = 'INSERT'
-     and new.tipo = 'cambio_estado' and new.estado_anterior = 'cerrado'
-     and pg_trigger_depth() > 1 then
-    return new;
+  -- IFs anidados: NEW.tipo solo existe en ticket_eventos (ver hotfix 042).
+  if TG_TABLE_NAME = 'ticket_eventos' and TG_OP = 'INSERT' then
+    if new.tipo = 'cambio_estado' and new.estado_anterior = 'cerrado' and pg_trigger_depth() > 1 then
+      return new;
+    end if;
   end if;
 
   select estado into estado_ticket from tickets where id = v_ticket_id;
