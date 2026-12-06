@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, PackageCheck, Ticket, Wrench } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, Clock, PackageCheck, ShieldAlert, Ticket, Wrench } from 'lucide-react'
 import { supabase } from '../lib/supabaseClient'
 import { ESTADOS, estadoLabel } from '../lib/estados'
 import PageHeader from '../components/ui/PageHeader'
@@ -17,7 +17,15 @@ const TONO_ESTADO = {
   cerrado: 'slate',
 }
 
+// Casos que calcula la vista v_alertas_actuales (migración 041).
+const TIPOS_ALERTA = [
+  { tipo: 'reparacion_atrasada', titulo: 'Reparaciones atrasadas', icono: Clock, color: 'text-red-500', unidad: 'día(s) de atraso' },
+  { tipo: 'ticket_estancado', titulo: 'Sin movimiento', icono: AlertTriangle, color: 'text-amber-500', unidad: 'día(s) sin movimiento' },
+  { tipo: 'garantia_por_vencer', titulo: 'Garantías por vencer', icono: ShieldAlert, color: 'text-cyan-600', unidad: 'día(s) restantes' },
+]
+
 export default function Dashboard() {
+  const [alertas, setAlertas] = useState([])
   const [conteosSoporte, setConteosSoporte] = useState({})
   const [conteosReparacion, setConteosReparacion] = useState({})
   const [conteosProcedimiento, setConteosProcedimiento] = useState({})
@@ -51,6 +59,12 @@ export default function Dashboard() {
       .select('id, nombre, cantidad_stock, cantidad_minima')
     setStockBajo((items ?? []).filter((i) => i.cantidad_stock <= i.cantidad_minima))
 
+    const { data: casos } = await supabase
+      .from('v_alertas_actuales')
+      .select('tipo, ticket_id, codigo, titulo, cliente, dias, detalle')
+      .order('dias', { ascending: false })
+    setAlertas(casos ?? [])
+
     setLoading(false)
   }
 
@@ -59,6 +73,53 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader title="Dashboard" subtitle="Resumen general de soporte, reparaciones, altas/bajas e inventario." />
+
+      <Card className="mb-6">
+        <CardHeader
+          title="Requiere atención"
+          subtitle={
+            alertas.length > 0
+              ? `${alertas.length} caso(s): reparaciones atrasadas, tickets sin movimiento y garantías por vencer`
+              : undefined
+          }
+        />
+        <CardBody>
+          {alertas.length === 0 ? (
+            <div className="flex items-center gap-2 text-sm text-slate-500">
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              Nada pendiente: no hay reparaciones atrasadas, tickets estancados ni garantías por vencer.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {TIPOS_ALERTA.map(({ tipo, titulo, icono: Icono, color, unidad }) => {
+                const casos = alertas.filter((a) => a.tipo === tipo)
+                if (casos.length === 0) return null
+                return (
+                  <div key={tipo}>
+                    <h3 className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      <Icono className={`h-4 w-4 ${color}`} />
+                      {titulo} ({casos.length})
+                    </h3>
+                    <ul className="divide-y divide-slate-100">
+                      {casos.map((a) => (
+                        <li key={`${a.tipo}-${a.ticket_id}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+                          <Link to={`/tickets/${a.ticket_id}`} className="min-w-0 text-slate-700 hover:text-cyan-700">
+                            <span className="font-medium text-cyan-700">{a.codigo}</span> · {a.cliente}
+                            <span className="block truncate text-xs text-slate-400">{a.titulo}</span>
+                          </Link>
+                          <span className="shrink-0 text-right text-xs text-slate-500">
+                            <span className="font-semibold text-slate-700">{a.dias}</span> {unidad}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </CardBody>
+      </Card>
 
       <div className="mb-6">
         <div className="mb-3 flex items-center justify-between">
