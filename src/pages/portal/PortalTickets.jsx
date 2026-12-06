@@ -47,6 +47,8 @@ export default function PortalTickets() {
   }
 
   const ticketsFiltrados = tickets.filter((t) => filtro === 'todos' || t.tipo === filtro)
+  const enCurso = ticketsFiltrados.filter((t) => t.estado !== 'cerrado')
+  const anteriores = ticketsFiltrados.filter((t) => t.estado === 'cerrado')
 
   return (
     <div>
@@ -63,7 +65,11 @@ export default function PortalTickets() {
           description="Cuando JCG InfraTech cree un ticket a tu nombre, lo vas a ver acá."
         />
       ) : (
-        <Table>
+        <div className="space-y-8">
+          {enCurso.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-sm font-semibold text-navy-800">En curso</h2>
+              <Table>
           <thead className="bg-slate-50">
             <tr>
               <Th>Código</Th>
@@ -74,7 +80,7 @@ export default function PortalTickets() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {ticketsFiltrados.map((t) => (
+            {enCurso.map((t) => (
               <tr key={t.id} className="hover:bg-slate-50">
                 <Td>
                   <Link to={`/portal/tickets/${t.id}`} className="font-medium text-cyan-700 hover:text-cyan-800">
@@ -91,6 +97,42 @@ export default function PortalTickets() {
             ))}
           </tbody>
         </Table>
+            </section>
+          )}
+          {anteriores.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-sm font-semibold text-navy-800">Servicios anteriores</h2>
+              <Table>
+          <thead className="bg-slate-50">
+            <tr>
+              <Th>Código</Th>
+              <Th>Título</Th>
+              <Th>Tipo</Th>
+              <Th>Estado</Th>
+              <Th>Fecha</Th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {anteriores.map((t) => (
+              <tr key={t.id} className="hover:bg-slate-50">
+                <Td>
+                  <Link to={`/portal/tickets/${t.id}`} className="font-medium text-cyan-700 hover:text-cyan-800">
+                    {t.codigo}
+                  </Link>
+                </Td>
+                <Td>{t.titulo}</Td>
+                <Td className="text-slate-600">{tipoTicketLabel(t.tipo)}</Td>
+                <Td>
+                  <Badge tono={ESTADO_TONO[t.estado]}>{estadoLabel(t.tipo, t.estado)}</Badge>
+                </Td>
+                <Td className="text-slate-500">{new Date(t.created_at).toLocaleDateString('es-PY')}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+            </section>
+          )}
+        </div>
       )}
     </div>
   )

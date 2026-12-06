@@ -29,3 +29,16 @@ permisos de servidor.
   (desde el SQL Editor; mandan emails reales si hay casos nuevos).
 - Ver los jobs: `select jobname, schedule from cron.job;`
 - Desactivar uno: `select cron.unschedule('jcg-alertas-diarias');`
+
+## Parte 2: portal del cliente ampliado (migración 043)
+Ejecutar `00000000000043_portal_cliente_historial.sql` en el SQL Editor y mergear el PR.
+(Requiere el hotfix 042 ya aplicado.)
+
+- **Notas internas por defecto.** Al agregar una nota hay una casilla "Visible para el cliente en su
+  portal"; también se puede mostrar/ocultar una nota ya guardada. El texto de una nota nunca se edita.
+- El cliente ve en su portal: ficha del equipo (marca, modelo, serie, entrega estimada), estado del
+  presupuesto, garantía, los **cambios de estado** y las notas marcadas como visibles.
+- El listado separa "En curso" de "Servicios anteriores" (tickets cerrados).
+- **Seguridad:** `tecnico_tiene_acceso_ticket()` ahora exige ser técnico ACTIVO. Antes un técnico
+  desactivado seguía leyendo por API eventos/fotos/equipos de sus tickets.
+- Las notas existentes quedan internas (visible_cliente = false).
