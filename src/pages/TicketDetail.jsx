@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Images, Lock, Package, Pencil, Plus, Trash2, UserPlus, X } from 'lucide-react'
+import { ArrowLeft, FileText, Images, Lock, Package, Pencil, Plus, QrCode, Trash2, UserPlus, X } from 'lucide-react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { ESTADOS, estadoLabel, TIPO_EQUIPO_LABEL } from '../lib/estados'
@@ -11,6 +11,12 @@ import { FieldGroup, Input, Select, Textarea } from '../components/ui/Field'
 import { PageLoading } from '../components/ui/Spinner'
 import ChecklistProcedimiento from '../components/procedimientos/ChecklistProcedimiento'
 import { mensajeError } from '../lib/procedimientos'
+import {
+  formatearFecha,
+  generarComprobanteEntrega,
+  generarComprobanteIngreso,
+  generarEtiquetaQR,
+} from '../lib/comprobantes'
 
 const ESTADO_TONO = {
   nuevo: 'cyan',
@@ -48,6 +54,7 @@ export default function TicketDetail() {
   const [editandoEquipo, setEditandoEquipo] = useState(false)
   const [formEquipo, setFormEquipo] = useState(null)
   const [guardandoEquipo, setGuardandoEquipo] = useState(false)
+  const [generandoPdf, setGenerandoPdf] = useState(null) // 'ingreso' | 'entrega' | 'etiqueta'
 
   const [fotos, setFotos] = useState([])
   const [mostrarFotos, setMostrarFotos] = useState(false)
@@ -68,7 +75,7 @@ export default function TicketDetail() {
   async function cargarTicket() {
     const { data, error } = await supabase
       .from('tickets')
-      .select('*, clientes ( nombre, telefono, email )')
+      .select('*, clientes ( nombre, telefono, email, ruc )')
       .eq('id', id)
       .single()
 
@@ -90,6 +97,21 @@ export default function TicketDetail() {
 
     if (error) console.error(error)
     setEquipo(data)
+  }
+
+  async function descargarPdf(tipo) {
+    setGenerandoPdf(tipo)
+    try {
+      const datos = { ticket, cliente: ticket.clientes, equipo }
+      if (tipo === 'ingreso') await generarComprobanteIngreso(datos)
+      if (tipo === 'entrega') await generarComprobanteEntrega(datos)
+      if (tipo === 'etiqueta') await generarEtiquetaQR({ ...datos, baseUrl: window.location.origin })
+    } catch (err) {
+      console.error('Error generando el PDF:', err)
+      alert('No se pudo generar el PDF. Intentá de nuevo.')
+    } finally {
+      setGenerandoPdf(null)
+    }
   }
 
   function abrirEdicionEquipo() {
@@ -638,9 +660,7 @@ export default function TicketDetail() {
                 </p>
                 <p>
                   <span className="text-slate-400">Entrega estimada:</span>{' '}
-                  {equipo.fecha_estimada_entrega
-                    ? new Date(equipo.fecha_estimada_entrega).toLocaleDateString('es-PY')
-                    : '—'}
+                  {formatearFecha(equipo.fecha_estimada_entrega)}
                 </p>
                 <p>
                   <span className="text-slate-400">Garantía:</span> {equipo.garantia_dias} días
@@ -653,6 +673,22 @@ export default function TicketDetail() {
                     {new Date(equipo.fecha_entrega_real).toLocaleDateString('es-PY')}
                   </p>
                 )}
+                <div className="mt-2 flex flex-wrap gap-2 md:col-span-2">
+                  <Button variant="outline" size="sm" onClick={() => descargarPdf('ingreso')} loading={generandoPdf === 'ingreso'}>
+                    <FileText className="h-3.5 w-3.5" />
+                    Comprobante de ingreso
+                  </Button>
+                  {['resuelto', 'cerrado'].includes(ticket.estado) && (
+                    <Button variant="outline" size="sm" onClick={() => descargarPdf('entrega')} loading={generandoPdf === 'entrega'}>
+                      <FileText className="h-3.5 w-3.5" />
+                      Comprobante de entrega
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" onClick={() => descargarPdf('etiqueta')} loading={generandoPdf === 'etiqueta'}>
+                    <QrCode className="h-3.5 w-3.5" />
+                    Etiqueta QR
+                  </Button>
+                </div>
               </div>
             )}
           </CardBody>
